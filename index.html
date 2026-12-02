@@ -309,13 +309,6 @@ txn.addEventListener('input', () => {
   const v = txn.value.replace(/[٠-٩]/g, ch => '٠١٢٣٤٥٦٧٨٩'.indexOf(ch)).replace(/\D/g, '');
   txnOut.textContent = v.length > 1 ? v.slice(0, -1) : '...';
 });
-// visit counter, numbers only (no images, no personal data): "opens" = every visit, "people" = first visit from each browser
-if (/github\.io$/.test(location.hostname)) try {
-  const C = 'https://abacus.jasoncameron.dev/hit/et-75p0bnsdsw/';
-  fetch(C + 'opens', {keepalive: true}).catch(() => {});
-  let seen = null; try { seen = localStorage.getItem('et_seen'); } catch (e) {}
-  if (!seen) { fetch(C + 'people', {keepalive: true}).catch(() => {}); try { localStorage.setItem('et_seen', '1'); } catch (e) {} }
-} catch (e) {}
 }
 </script>
 </body>
