@@ -52,6 +52,17 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .res{font-size:clamp(26px,5vw,34px);font-weight:800;direction:ltr;letter-spacing:1px}
 ul.rules{margin:8px 0 0;padding-inline-start:20px}ul.rules li{margin:6px 0}
 .note{font-size:14px;color:var(--mute);text-align:center}
+.ed{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.ed[hidden],.tools[hidden]{display:none}
+.stage{position:relative;margin:0 auto;user-select:none;-webkit-user-select:none}
+.stage canvas.pic{display:block;width:100%;height:100%;border-radius:8px}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.stage .mask{fill:rgba(0,0,0,.5)}
+.stage .edge{fill:none;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
+.hd{position:absolute;width:44px;height:44px;min-height:0;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:50%;background:transparent;touch-action:none;cursor:grab;z-index:2}
+.hd::after{content:"";position:absolute;inset:12px;border-radius:50%;background:#fff;border:3px solid var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.55)}
+.hd:active{cursor:grabbing}
+.loupe{position:absolute;width:120px;height:120px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 12px rgba(0,0,0,.5);pointer-events:none;display:none;z-index:3;background:#fff}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -64,11 +75,20 @@ ul.rules{margin:8px 0 0;padding-inline-start:20px}ul.rules li{margin:6px 0}
 
 <section class="card" id="c-photo">
   <div class="head"><h2>١. الصورة الشخصية</h2><span class="stamp">بانتظار الصورة</span></div>
-  <p class="how">الدليل بيطلب صورة شخصية بخلفية بيضاء. إذا كانت خلفية صورتك لونها سادة بس مو بيضاء (متل حيط رمادي أو أزرق)، الأداة بتبدّلها بالأبيض، وبعدين بتضغط الصورة لأقل من 100 كيلوبايت.</p>
-  <div class="drops"><label class="drop"><input type="file" accept="image/*" data-k="photo"><b>اختر الصورة الشخصية</b><span>أو اسحبها لهون</span></label></div>
-  <div class="opts"><label><input type="checkbox" id="whitebg" checked> خلّي الخلفية بيضاء تلقائياً</label></div>
-  <p class="note" id="bgnote" style="text-align:start;margin:6px 0 0"></p>
+  <p class="how">الدليل بيطلب صورة شخصية بخلفية بيضاء. إذا صورتك مطبوعة (صورة جواز صغيرة)، حطها على طاولة وصوّرها بالموبايل من فوق، والأداة بتلاقي حدودها وبتقصها وبتعدّل ميلانها. وإذا الصورة أصلاً عندك على الموبايل، ارفعها متل ما هي. بالحالتين بتطلع أقل من 100 كيلوبايت.</p>
+  <div class="drops"><label class="drop"><input type="file" accept="image/*" data-k="photo"><b>اختر الصورة الشخصية</b><span>أو صورة للصورة المطبوعة</span></label></div>
+  <p class="note" id="phnote" style="text-align:start;margin:10px 0 0"></p>
+  <div class="tools" id="phtools" hidden>
+    <button class="small" id="rotL">↺ تدوير لليسار</button>
+    <button class="small" id="rotR">تدوير لليمين ↻</button>
+    <button class="small" id="edToggle">حدد الزوايا بإيدك</button>
+  </div>
   <div class="out"></div>
+  <div class="ed" id="ed" hidden>
+    <p class="how" style="margin:0 0 10px">اسحب النقاط الأربعة لزوايا الصورة المطبوعة بالزبط، وبعدين اضغط «تطبيق».</p>
+    <div class="stage" dir="ltr"><canvas class="pic"></canvas><svg aria-hidden="true" preserveAspectRatio="none"><path class="mask" fill-rule="evenodd"/><path class="edge"/></svg><canvas class="loupe" width="240" height="240"></canvas></div>
+    <div class="tools"><button class="main" id="edApply">تطبيق</button><button id="edReset">رجّع الزوايا متل ما كانت</button></div>
+  </div>
 </section>
 
 <section class="card" id="c-id">
@@ -113,7 +133,7 @@ ul.rules{margin:8px 0 0;padding-inline-start:20px}ul.rules li{margin:6px 0}
   <ul class="rules">
     <li>كل مرفق لازم يكون أقل من 100 كيلوبايت.</li>
     <li>بخانة الملاحظات بشام كاش لازم تكتب اسمك الثلاثي قبل الدفع، واحتفظ بالإيصال ورقمه.</li>
-    <li>معدل الجامعة لأول 5 سنوات بدون فاصلة، مثلاً 84.96 بينكتب 8496.</li>
+    <li>معدل الجامعة لأول 5 سنوات بدون فاصلة، مثلاً 84.96 بينكتب 84.</li>
     <li>علامة الثانوية من 2400 بدون الديانة واللغة الثانية، والمجموع العام من 2700 بدون الديانة فقط.</li>
     <li>الاسم بالإنجليزي متل ما هو على جواز السفر.</li>
     <li>احفظ رقم الطلب وكلمة المرور، وتابع حالة الطلب كل فترة.</li>
@@ -208,7 +228,10 @@ function findCard(c) {
   return {x: x0 / s, y: y0 / s, w: (x1 - x0) / s, h: (y1 - y0) / s};
 }
 function cropCard(c, auto, mPct) {
-  const r = auto ? findCard(c) : null;
+  if (!auto) return c;
+  const q = detectQuad(c, 'id');
+  if (q) return padCard(straighten(c, q, 'id'), mPct);
+  const r = findCard(c);
   if (!r) return c;
   const m = Math.max(r.w, r.h) * mPct / 100;
   const x0 = Math.max(0, r.x - m), y0 = Math.max(0, r.y - m), x1 = Math.min(c.width, r.x + r.w + m), y1 = Math.min(c.height, r.y + r.h + m);
@@ -227,61 +250,287 @@ function trimWhite(c, pad) {
 }
 function fitWidth(c, W) { const o = mk(W, c.height * W / c.width), x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, o.width, o.height); return o; }
 
-function isWhiteBg(c) {
-  const s = Math.min(1, 300 / Math.max(c.width, c.height)), w = Math.round(c.width * s), h = Math.round(c.height * s);
-  const t = mk(w, h), x = t.getContext('2d', {willReadFrequently: true}); x.drawImage(c, 0, 0, w, h);
-  const d = x.getImageData(0, 0, w, h).data, b = Math.max(2, Math.round(Math.min(w, h) * 0.05));
-  let n = 0, white = 0;
-  for (let y = 0; y < h; y++) for (let X = 0; X < w; X++) {
-    if (y < b || X < b || X >= w - b || (y < h * 0.5 && (X < b * 2 || X >= w - b * 2))) {
-      const i = (y * w + X) * 4, mn = Math.min(d[i], d[i + 1], d[i + 2]), mx = Math.max(d[i], d[i + 1], d[i + 2]);
-      n++; if (mn > 215 && mx - mn < 25) white++;
+// ---------- find a printed photo or a card in a phone picture: edges, Hough lines, best rectangle-like quad ----------
+const SPEC = {
+  photo: {ar: 35 / 45, tol: 0.1, lo: 0.6, hi: 0.95, minA: 0.012, long: 770, trim: 0.015},
+  id: {ar: 54 / 85.6, tol: 0.08, lo: 0.48, hi: 0.8, minA: 0.06, long: 1100, trim: 0.006}
+};
+function orderQuad(P) {
+  const cx = (P[0][0] + P[1][0] + P[2][0] + P[3][0]) / 4, cy = (P[0][1] + P[1][1] + P[2][1] + P[3][1]) / 4;
+  const s = P.slice().sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx));
+  let k = 0; for (let i = 1; i < 4; i++) if (s[i][0] + s[i][1] < s[k][0] + s[k][1]) k = i;
+  return [0, 1, 2, 3].map(j => s[(k + j) % 4].slice());
+}
+function quadConvex(P) {
+  let sign = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = P[i], b = P[(i + 1) % 4], c = P[(i + 2) % 4];
+    const cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (Math.abs(cr) < 1e-6) return false;
+    if (!sign) sign = Math.sign(cr); else if (Math.sign(cr) !== sign) return false;
+  }
+  return true;
+}
+function detectQuad(src, kind) {
+  const K = SPEC[kind], s = Math.min(1, 800 / Math.max(src.width, src.height));
+  const w = Math.round(src.width * s), h = Math.round(src.height * s), N = w * h;
+  if (w < 60 || h < 60) return null;
+  const t = mk(w, h), tx = t.getContext('2d', {willReadFrequently: true}); tx.drawImage(src, 0, 0, w, h);
+  const d = tx.getImageData(0, 0, w, h).data;
+  const GX = new Float32Array(N), GY = new Float32Array(N), M = new Float32Array(N), a = new Float32Array(N), tmp = new Float32Array(N);
+  const br = Math.max(1, Math.round(Math.max(w, h) / 400));
+  const blur = () => { // box blur twice, close to a gaussian
+    const n = 2 * br + 1;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let y = 0; y < h; y++) { const o = y * w; let acc = 0;
+        for (let X = -br; X <= br; X++) acc += a[o + Math.min(w - 1, Math.max(0, X))];
+        for (let X = 0; X < w; X++) { tmp[o + X] = acc / n; acc += a[o + Math.min(w - 1, X + br + 1)] - a[o + Math.max(0, X - br)]; } }
+      for (let X = 0; X < w; X++) { let acc = 0;
+        for (let y = -br; y <= br; y++) acc += tmp[Math.min(h - 1, Math.max(0, y)) * w + X];
+        for (let y = 0; y < h; y++) { a[y * w + X] = acc / n; acc += tmp[Math.min(h - 1, y + br + 1) * w + X] - tmp[Math.max(0, y - br) * w + X]; } }
+    }
+  };
+  // colour gradient: Sobel on each channel, keep the strongest one per pixel
+  for (let ch = 0; ch < 3; ch++) {
+    for (let i = 0; i < N; i++) a[i] = d[i * 4 + ch];
+    blur();
+    for (let y = 1; y < h - 1; y++) for (let X = 1; X < w - 1; X++) {
+      const i = y * w + X;
+      const gx = (a[i - w + 1] + 2 * a[i + 1] + a[i + w + 1] - a[i - w - 1] - 2 * a[i - 1] - a[i + w - 1]) / 8;
+      const gy = (a[i + w - 1] + 2 * a[i + w] + a[i + w + 1] - a[i - w - 1] - 2 * a[i - w] - a[i - w + 1]) / 8;
+      const m = gx * gx + gy * gy;
+      if (m > M[i]) { M[i] = m; GX[i] = gx; GY[i] = gy; }
     }
   }
-  return white / n >= 0.85;
+  for (let i = 0; i < N; i++) M[i] = Math.sqrt(M[i]);
+  // thin edges (non-maximum suppression), then keep the stronger quarter
+  const E = new Float32Array(N), vals = [];
+  for (let y = 1; y < h - 1; y++) for (let X = 1; X < w - 1; X++) {
+    const i = y * w + X, m = M[i]; if (m < 1.5) continue;
+    const gx = GX[i], gy = GY[i], ax = Math.abs(gx), ay = Math.abs(gy);
+    const o = ay <= ax * 0.4142 ? 1 : ax <= ay * 0.4142 ? w : gx * gy > 0 ? w + 1 : w - 1;
+    if (m >= M[i - o] && m > M[i + o]) { E[i] = m; vals.push(m); }
+  }
+  if (vals.length < 60) return null;
+  vals.sort((p, q) => p - q);
+  const thr = Math.max(3, vals[Math.floor(vals.length * 0.75)]);
+  // Hough transform, each edge pixel votes only near its own gradient direction
+  const NT = 180, diag = Math.ceil(Math.hypot(w, h)), NR = 2 * diag + 1, acc = new Float32Array(NT * NR);
+  const CS = new Float32Array(NT), SN = new Float32Array(NT);
+  for (let k = 0; k < NT; k++) { CS[k] = Math.cos(k * Math.PI / 180); SN[k] = Math.sin(k * Math.PI / 180); }
+  for (let y = 1; y < h - 1; y++) for (let X = 1; X < w - 1; X++) {
+    const i = y * w + X, e = E[i]; if (e < thr) continue;
+    let deg = Math.atan2(GY[i], GX[i]) * 180 / Math.PI; deg = ((deg % 180) + 180) % 180;
+    const t0 = Math.round(deg);
+    for (let dt = -2; dt <= 2; dt++) { const k = (t0 + dt + 360) % 180; acc[k * NR + Math.round(X * CS[k] + y * SN[k]) + diag] += e; }
+  }
+  const lines = [];
+  for (let n = 0; n < 44; n++) {
+    let bi = 0, bv = 0; for (let j = 0; j < acc.length; j++) if (acc[j] > bv) { bv = acc[j]; bi = j; }
+    if (!bv || (lines.length && bv < lines[0].v * 0.05)) break;
+    const k = (bi / NR) | 0, r = bi % NR - diag;
+    lines.push({k, c: CS[k], s: SN[k], r, v: bv});
+    for (let dk = -5; dk <= 5; dk++) {
+      let kk = k + dk, rr = r; if (kk < 0) { kk += 180; rr = -r; } else if (kk >= 180) { kk -= 180; rr = -r; }
+      for (let dr = -10; dr <= 10; dr++) { const R = rr + dr + diag; if (R >= 0 && R < NR) acc[kk * NR + R] = 0; }
+    }
+  }
+  const ad = (p, q) => { const x = Math.abs(p - q) % 180; return Math.min(x, 180 - x); };
+  const cross = (A, B) => { const det = A.c * B.s - A.s * B.c; if (Math.abs(det) < 1e-6) return null; return [(A.r * B.s - A.s * B.r) / det, (A.c * B.r - A.r * B.c) / det]; };
+  // how much of a side really lies on a strong edge running along it
+  const support = (p, q) => {
+    const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+    const n = Math.max(16, Math.min(90, Math.round(L / 3))); let hit = 0;
+    for (let k = 0; k < n; k++) {
+      const f = 0.06 + 0.88 * (k + 0.5) / n, px = p[0] + dx * f, py = p[1] + dy * f; let best = 0;
+      for (let o = -2; o <= 2; o++) {
+        const X = Math.round(px + nx * o), Y = Math.round(py + ny * o); if (X < 1 || Y < 1 || X >= w - 1 || Y >= h - 1) continue;
+        const i = Y * w + X, v = Math.abs(GX[i] * nx + GY[i] * ny); if (v > best) best = v;
+      }
+      if (best >= thr * 0.8) hit++;
+    }
+    return hit / n;
+  };
+  const geom = P => {
+    const tol = 0.01 * Math.max(w, h);
+    for (const p of P) if (p[0] < -tol || p[1] < -tol || p[0] > w - 1 + tol || p[1] > h - 1 + tol) return null;
+    if (!quadConvex(P)) return null;
+    const L = [];
+    for (let i = 0; i < 4; i++) {
+      const A = P[i], B = P[(i + 1) % 4], C = P[(i + 2) % 4];
+      L.push(Math.hypot(B[0] - A[0], B[1] - A[1]));
+      const v1x = A[0] - B[0], v1y = A[1] - B[1], v2x = C[0] - B[0], v2y = C[1] - B[1];
+      if (Math.abs((v1x * v2x + v1y * v2y) / (Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y))) > 0.57) return null;
+    }
+    let ar = 0; for (let i = 0; i < 4; i++) { const A = P[i], B = P[(i + 1) % 4]; ar += A[0] * B[1] - B[0] * A[1]; }
+    ar = Math.abs(ar) / 2 / (w * h);
+    if (ar < K.minA || ar > 0.93) return null;
+    if (Math.min(L[0], L[2]) / Math.max(L[0], L[2]) < 0.6 || Math.min(L[1], L[3]) / Math.max(L[1], L[3]) < 0.6) return null;
+    const q = Math.min(L[0] + L[2], L[1] + L[3]) / Math.max(L[0] + L[2], L[1] + L[3]);
+    if (q < K.lo || q > K.hi) return null;
+    return L;
+  };
+  const pairs = [];
+  for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) if (ad(lines[i].k, lines[j].k) <= 20) pairs.push([lines[i], lines[j]]);
+  let best = null;
+  for (let p = 0; p < pairs.length; p++) for (let q = p + 1; q < pairs.length; q++) {
+    const [A1, A2] = pairs[p], [B1, B2] = pairs[q];
+    if (ad(A1.k, B1.k) < 45 || ad(A1.k, B2.k) < 45 || ad(A2.k, B1.k) < 45 || ad(A2.k, B2.k) < 45) continue;
+    const P = [cross(A1, B1), cross(A1, B2), cross(A2, B2), cross(A2, B1)];
+    if (P.some(v => !v)) continue;
+    const L = geom(P); if (!L) continue;
+    const f = [support(P[0], P[1]), support(P[1], P[2]), support(P[2], P[3]), support(P[3], P[0])];
+    const fs = f.slice().sort((x, y) => x - y);
+    if (fs[0] < 0.3 || fs[1] < 0.55) continue;
+    const sc = f[0] * L[0] + f[1] * L[1] + f[2] * L[2] + f[3] * L[3];
+    if (!best || sc > best.sc) best = {sc, P, sides: [A1, B2, A2, B1]};
+  }
+  if (!best) return null;
+  // refine each side with a weighted line fit through its own edge pixels
+  const fit = (p, q, old) => {
+    const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+    const x0 = Math.max(1, Math.floor(Math.min(p[0], q[0]) - 3)), x1 = Math.min(w - 2, Math.ceil(Math.max(p[0], q[0]) + 3));
+    const y0 = Math.max(1, Math.floor(Math.min(p[1], q[1]) - 3)), y1 = Math.min(h - 2, Math.ceil(Math.max(p[1], q[1]) + 3));
+    const pts = []; let sw = 0, sx = 0, sy = 0;
+    for (let y = y0; y <= y1; y++) for (let X = x0; X <= x1; X++) {
+      const i = y * w + X, e = E[i]; if (e < thr * 0.5) continue;
+      const rx = X - p[0], ry = y - p[1], al = (rx * ux + ry * uy) / len, off = rx * nx + ry * ny;
+      if (al < 0.04 || al > 0.96 || Math.abs(off) > 2.5) continue;
+      if (Math.abs(GX[i] * nx + GY[i] * ny) < 0.94 * M[i]) continue;
+      pts.push(X, y, e); sw += e; sx += X * e; sy += y * e;
+    }
+    if (pts.length < 36) return old;
+    const mx = sx / sw, my = sy / sw; let cxx = 0, cxy = 0, cyy = 0;
+    for (let k = 0; k < pts.length; k += 3) { const ex = pts[k] - mx, ey = pts[k + 1] - my, e = pts[k + 2]; cxx += e * ex * ex; cxy += e * ex * ey; cyy += e * ey * ey; }
+    const an = 0.5 * Math.atan2(2 * cxy, cxx - cyy), c = -Math.sin(an), sn = Math.cos(an);
+    return {c, s: sn, r: c * mx + sn * my};
+  };
+  const P = best.P, S2 = best.sides.map((L, i) => fit(P[i], P[(i + 1) % 4], L));
+  let Q = [cross(S2[3], S2[0]), cross(S2[0], S2[1]), cross(S2[1], S2[2]), cross(S2[2], S2[3])];
+  const lim = 0.02 * Math.hypot(w, h);
+  if (Q.some((v, i) => !v || Math.hypot(v[0] - P[i][0], v[1] - P[i][1]) > lim) || !quadConvex(Q)) Q = P;
+  return refineFull(src, orderQuad(Q.map(p => [p[0] / s, p[1] / s])), Math.ceil(3 / s) + 2);
 }
-// remove a plain background with no download: grow the background region from the photo's top and side edges
-function whiten(c) {
-  const sc = Math.min(1, 600 / Math.max(c.width, c.height)), w = Math.round(c.width * sc), h = Math.round(c.height * sc);
-  const t = mk(w, h), x = t.getContext('2d', {willReadFrequently: true}); x.drawImage(c, 0, 0, w, h);
-  const d = x.getImageData(0, 0, w, h).data, N = w * h;
-  const seeds = [];
-  for (let X = 0; X < w; X++) seeds.push(X);
-  for (let y = 0; y < h; y++) { seeds.push(y * w); seeds.push(y * w + w - 1); }
-  for (let X = 0; X < w; X++) seeds.push((h - 1) * w + X);
-  // colour distance that weighs hue more than brightness, so shaded skin is not mistaken for a grey wall
-  const L = new Float32Array(N), C1 = new Float32Array(N), C2 = new Float32Array(N);
-  for (let i = 0; i < N; i++) { const r = d[i * 4], g = d[i * 4 + 1], bl = d[i * 4 + 2]; L[i] = (r + g + bl) / 3; C1[i] = r - bl; C2[i] = (r + bl) / 2 - g; }
-  const dist = (p, l, c1, c2) => Math.sqrt(0.35 * (L[p] - l) ** 2 + 2.2 * (C1[p] - c1) ** 2 + 2.2 * (C2[p] - c2) ** 2);
-  // background reference per row, from the left and right edges (handles walls that get darker lower down)
-  const med = a => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
-  const ref = [], band = Math.max(3, Math.round(w * 0.04));
-  for (let y = 0; y < h; y++) {
-    const y0 = Math.max(0, y - 8), y1 = Math.min(Math.round(h * 0.75), y + 8), A = [], B1 = [], B2 = [];
-    for (let yy = Math.min(y0, Math.round(h * 0.75) - 17); yy <= Math.max(y1, 16) && yy < h; yy++) for (let k = 0; k < band; k++) for (const X of [k, w - 1 - k]) { const p = yy * w + X; A.push(L[p]); B1.push(C1[p]); B2.push(C2[p]); }
-    ref.push([med(A), med(B1), med(B2)]);
+// final pass at full resolution: find the sharpest edge across each side and refit the four lines
+function refineFull(src, quad, R) {
+  const W = src.width, H = src.height, d = src.getContext('2d', {willReadFrequently: true}).getImageData(0, 0, W, H).data;
+  const px = (x, y) => { const X = Math.round(x), Y = Math.round(y); if (X < 0 || Y < 0 || X >= W || Y >= H) return null; return (Y * W + X) * 4; };
+  const lines = [];
+  for (let i = 0; i < 4; i++) {
+    const p = quad[i], q = quad[(i + 1) % 4], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    const pts = [];
+    for (let k = 0; k < 80; k++) {
+      const f = 0.08 + 0.84 * k / 79, cx = p[0] + dx * f, cy = p[1] + dy * f, prof = [];
+      for (let t = -R - 2; t <= R + 2; t++) {
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let a = -2; a <= 2; a++) { const j = px(cx + nx * t + ux * a, cy + ny * t + uy * a); if (j === null) continue; r += d[j]; g += d[j + 1]; b += d[j + 2]; n++; }
+        prof.push(n ? [r / n, g / n, b / n] : null);
+      }
+      let bt = 0, bv = 0; const gv = [];
+      for (let t = 2; t < prof.length - 2; t++) {
+        const A = prof[t - 2], B = prof[t + 2]; const v = A && B ? Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) : 0; gv[t] = v;
+        if (v > bv) { bv = v; bt = t; }
+      }
+      if (bv < 18 || bt <= 2 || bt >= prof.length - 3) continue;
+      const den = gv[bt - 1] - 2 * bv + gv[bt + 1], sub = den < 0 ? 0.5 * (gv[bt - 1] - gv[bt + 1]) / den : 0;
+      const t = bt + sub - R - 2;
+      pts.push([cx + nx * t, cy + ny * t]);
+    }
+    if (pts.length < 20) return quad;
+    let use = pts, line = null;
+    for (let it = 0; it < 3; it++) {
+      let mx = 0, my = 0; for (const [x, y] of use) { mx += x; my += y; } mx /= use.length; my /= use.length;
+      let cxx = 0, cxy = 0, cyy = 0; for (const [x, y] of use) { cxx += (x - mx) ** 2; cxy += (x - mx) * (y - my); cyy += (y - my) ** 2; }
+      const an = 0.5 * Math.atan2(2 * cxy, cxx - cyy), c = -Math.sin(an), sn = Math.cos(an);
+      line = {c, s: sn, r: c * mx + sn * my};
+      const res = pts.map(([x, y]) => Math.abs(c * x + sn * y - line.r)), med = res.slice().sort((a, b) => a - b)[res.length >> 1];
+      use = pts.filter((_, j) => res[j] <= Math.max(1, med * 2.5));
+      if (use.length < 15) return quad;
+    }
+    lines.push(line);
   }
-  const far = p => { const r = ref[(p / w) | 0]; return dist(p, r[0], r[1], r[2]); };
-  const step = (p, q) => dist(p, L[q], C1[q], C2[q]);
-  const m = new Uint8Array(N), stack = [];
-  for (const p of seeds) if (!m[p] && far(p) < 30) { m[p] = 1; stack.push(p); }
-  while (stack.length) {
-    const p = stack.pop(), X = p % w, y = (p - X) / w;
-    const nb = [X > 0 ? p - 1 : -1, X < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1];
-    for (const q of nb) if (q >= 0 && !m[q] && far(q) < 30 && step(p, q) < 7) { m[q] = 1; stack.push(q); }
+  const cross = (A, B) => { const det = A.c * B.s - A.s * B.c; if (Math.abs(det) < 1e-9) return null; return [(A.r * B.s - A.s * B.r) / det, (A.c * B.r - A.r * B.c) / det]; };
+  const Q = [cross(lines[3], lines[0]), cross(lines[0], lines[1]), cross(lines[1], lines[2]), cross(lines[2], lines[3])];
+  if (Q.some((v, i) => !v || Math.hypot(v[0] - quad[i][0], v[1] - quad[i][1]) > R * 2) || !quadConvex(Q)) return quad;
+  return Q;
+}
+// ---------- perspective correction ----------
+function solveH(from, to) { // 3x3 homography taking from[i] to to[i]
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [u, v] = from[i], [X, Y] = to[i];
+    A.push([u, v, 1, 0, 0, 0, -u * X, -v * X]); b.push(X);
+    A.push([0, 0, 0, u, v, 1, -u * Y, -v * Y]); b.push(Y);
   }
-  let cnt = 0; for (let i = 0; i < N; i++) cnt += m[i];
-  const frac = cnt / N;
-  if (frac < 0.08 || frac > 0.85) return null;
-  // soft edge: blur the mask a little, then paint white where it says background
-  const mc = mk(w, h), mx = mc.getContext('2d'), md = mx.createImageData(w, h);
-  for (let i = 0; i < N; i++) { md.data[i * 4 + 3] = m[i] ? 255 : 0; }
-  mx.putImageData(md, 0, 0);
-  const big = mk(c.width, c.height), bx = big.getContext('2d');
-  bx.filter = 'blur(' + Math.max(1, Math.round(1.2 / sc)) + 'px)'; bx.drawImage(mc, 0, 0, c.width, c.height); bx.filter = 'none';
-  bx.globalCompositeOperation = 'source-in'; bx.fillStyle = '#fff'; bx.fillRect(0, 0, c.width, c.height);
-  const o = mk(c.width, c.height), ox = o.getContext('2d');
-  ox.drawImage(c, 0, 0); ox.drawImage(big, 0, 0);
+  for (let c = 0; c < 8; c++) {
+    let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+  }
+  return [...b.map((v, i) => v / A[i][i]), 1];
+}
+function warp(src, quad, W, H, trim) {
+  const side = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  const longQ = Math.max(side(quad[0], quad[1]), side(quad[1], quad[2]), side(quad[2], quad[3]), side(quad[3], quad[0]));
+  const f = Math.min(1, Math.max(W, H) * 1.3 / longQ);
+  let S = src, q = quad;
+  if (f < 0.95) { S = scaleCanvas(src, f); q = quad.map(p => [p[0] * S.width / src.width, p[1] * S.height / src.height]); }
+  const ax = W * trim / (1 - 2 * trim), ay = H * trim / (1 - 2 * trim);
+  const h = solveH([[-ax, -ay], [W + ax, -ay], [W + ax, H + ay], [-ax, H + ay]], q);
+  const sw = S.width, sh = S.height, sd = S.getContext('2d', {willReadFrequently: true}).getImageData(0, 0, sw, sh).data;
+  const o = mk(W, H), ox = o.getContext('2d'), im = ox.createImageData(W, H), od = im.data;
+  for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) {
+    const U = u + 0.5, V = v + 0.5, z = h[6] * U + h[7] * V + 1;
+    const x = (h[0] * U + h[1] * V + h[2]) / z - 0.5, y = (h[3] * U + h[4] * V + h[5]) / z - 0.5;
+    const j = (v * W + u) * 4;
+    if (x < 0 || y < 0 || x > sw - 1 || y > sh - 1) { od[j] = od[j + 1] = od[j + 2] = od[j + 3] = 255; continue; }
+    const x0 = x | 0, y0 = y | 0, x1 = Math.min(sw - 1, x0 + 1), y1 = Math.min(sh - 1, y0 + 1), fx = x - x0, fy = y - y0;
+    const i00 = (y0 * sw + x0) * 4, i10 = (y0 * sw + x1) * 4, i01 = (y1 * sw + x0) * 4, i11 = (y1 * sw + x1) * 4;
+    for (let c = 0; c < 3; c++) {
+      const top = sd[i00 + c] + (sd[i10 + c] - sd[i00 + c]) * fx, bot = sd[i01 + c] + (sd[i11 + c] - sd[i01 + c]) * fx;
+      od[j + c] = top + (bot - top) * fy;
+    }
+    od[j + 3] = 255;
+  }
+  ox.putImageData(im, 0, 0);
+  return o;
+}
+// output size from the quad's own proportions, snapped to the real size when close
+function straighten(src, quad, kind) {
+  const K = SPEC[kind], [a, b, c, d] = quad, D = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  const wq = (D(a, b) + D(d, c)) / 2, hq = (D(a, d) + D(b, c)) / 2;
+  let r = Math.min(wq, hq) / Math.max(wq, hq); if (Math.abs(r - K.ar) <= K.tol) r = K.ar;
+  const L = K.long, S = Math.round(L * r);
+  return wq >= hq ? warp(src, quad, L, S, K.trim) : warp(src, quad, S, L, K.trim);
+}
+// mild white balance: the brightest few percent (the white background) become neutral white
+function autoLevels(c) {
+  const x = c.getContext('2d', {willReadFrequently: true}), im = x.getImageData(0, 0, c.width, c.height), d = im.data, N = d.length / 4;
+  const hist = new Uint32Array(256), lum = new Uint8Array(N);
+  for (let i = 0; i < N; i++) { const l = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000 | 0; lum[i] = l; hist[l]++; }
+  let cut = 255, acc = 0; while (cut > 0 && acc + hist[cut] < N * 0.25) acc += hist[cut--];
+  let sr = 0, sg = 0, sb = 0, n = 0;
+  for (let i = 0; i < N; i++) if (lum[i] >= cut) { sr += d[i * 4]; sg += d[i * 4 + 1]; sb += d[i * 4 + 2]; n++; }
+  if (!n) return c;
+  let W = [sr / n, sg / n, sb / n]; const wl = (W[0] + W[1] + W[2]) / 3;
+  if (wl < 110) return c;
+  if ((Math.max(...W) - Math.min(...W)) / Math.max(...W) > 0.3) W = [wl, wl, wl];
+  let lo = 0, a2 = 0; while (lo < 255 && a2 + hist[lo] < N * 0.003) a2 += hist[lo++];
+  const bp = Math.min(lo, 30) * 0.6, T = 246;
+  const lut = W.map(wc => { const g = Math.min(1.6, Math.max(T, wc) / Math.max(1, wc - bp)), t = new Uint8ClampedArray(256);
+    for (let v = 0; v < 256; v++) t[v] = (v - bp) * g; return t; });
+  for (let i = 0; i < d.length; i += 4) { d[i] = lut[0][d[i]]; d[i + 1] = lut[1][d[i + 1]]; d[i + 2] = lut[2][d[i + 2]]; }
+  x.putImageData(im, 0, 0);
+  return c;
+}
+// straightened card on white, rounded corners like the real card, with the chosen margin around it
+function padCard(c, mPct) {
+  const W = c.width, H = c.height, rad = Math.max(W, H) * 3.18 / 85.6, m = Math.round(Math.max(W, H) * mPct / 100);
+  const o = mk(W + 2 * m, H + 2 * m), x = o.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height);
+  x.save(); x.beginPath();
+  if (x.roundRect) x.roundRect(m, m, W, H, rad); else x.rect(m, m, W, H);
+  x.clip(); x.drawImage(c, m, m); x.restore();
   return o;
 }
 function stamp(card, text, cls) { const s = card.querySelector('.stamp'); s.textContent = text; s.className = 'stamp' + (cls ? ' ' + cls : ''); }
@@ -312,25 +561,133 @@ async function fileToCanvas(file, maxSide) {
   return toCanvas(await loadImage(file), maxSide, 0);
 }
 
-let LAST_PHOTO = null;
+// ---------- section 1: personal photo, printed photo cropper with draggable corners ----------
+const P = {file: null, img: null, src: null, quad: null, auto: null, rot: 0};
+const phCard = document.getElementById('c-photo'), phNote = document.getElementById('phnote');
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function defaultQuad(c) {
+  const W = c.width, H = c.height; let h = H * 0.6, w = h * 35 / 45;
+  if (w > W * 0.7) { w = W * 0.7; h = w * 45 / 35; }
+  const x0 = (W - w) / 2, y0 = (H - h) / 2;
+  return [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]];
+}
+const ED = (() => {
+  const box = document.getElementById('ed'), stage = box.querySelector('.stage'), cv = stage.querySelector('canvas.pic'), lp = stage.querySelector('canvas.loupe');
+  const svg = stage.querySelector('svg'), mask = svg.querySelector('.mask'), edge = svg.querySelector('.edge');
+  const names = ['الزاوية الفوقانية اليسرى', 'الزاوية الفوقانية اليمنى', 'الزاوية التحتانية اليمنى', 'الزاوية التحتانية اليسرى'];
+  let pts = [], src = null, drag = null;
+  const draw = () => {
+    const W = src.width, H = src.height;
+    hds.forEach((b, i) => { b.style.left = pts[i][0] / W * 100 + '%'; b.style.top = pts[i][1] / H * 100 + '%'; });
+    const poly = pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L');
+    mask.setAttribute('d', 'M0 0H' + W + 'V' + H + 'H0Z M' + poly + 'Z'); edge.setAttribute('d', 'M' + poly + 'Z');
+  };
+  const layout = () => {
+    if (box.hidden || !src) return;
+    const r = src.width / src.height, cw = box.clientWidth, mh = Math.max(260, Math.min(innerHeight * 0.7, 640)), W = Math.min(cw, mh * r);
+    stage.style.width = W + 'px'; stage.style.height = W / r + 'px';
+  };
+  const loupe = i => {
+    const W = stage.clientWidth, H = stage.clientHeight, px = pts[i][0] / src.width * W, py = pts[i][1] / src.height * H;
+    lp.style.display = 'block'; lp.style.left = clamp(px - 60, -10, W - 110) + 'px'; lp.style.top = (py > 160 ? py - 160 : py + 40) + 'px';
+    const z = lp.getContext('2d'), span = 40 * src.width / W;
+    z.fillStyle = '#fff'; z.fillRect(0, 0, 240, 240);
+    z.drawImage(src, pts[i][0] - span / 2, pts[i][1] - span / 2, span, span, 0, 0, 240, 240);
+    z.strokeStyle = '#c8102e'; z.lineWidth = 3; z.beginPath(); z.moveTo(120, 92); z.lineTo(120, 148); z.moveTo(92, 120); z.lineTo(148, 120); z.stroke();
+  };
+  const hds = names.map((n, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hd'; b.setAttribute('aria-label', n);
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault(); b.setPointerCapture(e.pointerId); const r = cv.getBoundingClientRect();
+      drag = {i, ox: e.clientX - (r.left + pts[i][0] / src.width * r.width), oy: e.clientY - (r.top + pts[i][1] / src.height * r.height)}; loupe(i);
+    });
+    b.addEventListener('pointermove', e => {
+      if (!drag || drag.i !== i) return; const r = cv.getBoundingClientRect();
+      pts[i] = [clamp((e.clientX - drag.ox - r.left) / r.width, 0, 1) * src.width, clamp((e.clientY - drag.oy - r.top) / r.height, 0, 1) * src.height];
+      draw(); loupe(i);
+    });
+    const end = () => { drag = null; lp.style.display = 'none'; };
+    b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end); b.addEventListener('lostpointercapture', end);
+    b.addEventListener('keydown', e => {
+      const m = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key]; if (!m) return;
+      e.preventDefault(); const st = (e.shiftKey ? 10 : 1) * src.width / cv.getBoundingClientRect().width;
+      pts[i] = [clamp(pts[i][0] + m[0] * st, 0, src.width), clamp(pts[i][1] + m[1] * st, 0, src.height)]; draw();
+    });
+    stage.append(b); return b;
+  });
+  addEventListener('resize', layout);
+  return {
+    open(source, points) {
+      src = source; pts = points.map(p => p.slice());
+      const f = Math.min(1, 1400 / Math.max(src.width, src.height)); cv.width = Math.round(src.width * f); cv.height = Math.round(src.height * f);
+      cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
+      svg.setAttribute('viewBox', '0 0 ' + src.width + ' ' + src.height);
+      box.hidden = false; layout(); draw();
+    },
+    set(points) { pts = points.map(p => p.slice()); draw(); },
+    close() { box.hidden = true; },
+    get open_() { return !box.hidden; },
+    pts: () => pts.map(p => p.slice())
+  };
+})();
+function edShow(on) {
+  if (on) ED.open(P.src, P.quad || defaultQuad(P.src)); else ED.close();
+  document.getElementById('edToggle').textContent = on ? 'خبّي الزوايا' : 'حدد الزوايا بإيدك';
+}
+async function doPhoto(file) {
+  stamp(phCard, 'عم يشتغل...'); phNote.textContent = '';
+  try {
+    P.file = file; P.img = await loadImage(file); P.src = toCanvas(P.img, 2600, 0); P.rot = 0;
+    await new Promise(r => setTimeout(r, 20));
+    P.auto = detectQuad(P.src, 'photo'); P.quad = P.auto;
+    document.getElementById('phtools').hidden = false;
+    if (P.auto) phNote.textContent = 'لقيت الصورة المطبوعة، قصيتها وعدّلت ميلانها. إذا القص مو مزبوط، حرّك الزوايا تحت واضغط «تطبيق».';
+    else phNote.textContent = 'ما لقيت صورة مطبوعة، فاعتبرتها صورة عادية وضغطتها بس. إذا هي صورة لصورة مطبوعة، اضغط «حدد الزوايا بإيدك».';
+    edShow(!!P.auto);
+    await renderPhoto();
+  } catch (e) { P.src = null; document.getElementById('phtools').hidden = true; ED.close(); showErr(phCard, 'ما قدرت افتح الصورة. جرب JPG أو PNG، وإذا كانت HEIC خود لها سكرين شوت.'); }
+}
+async function renderPhoto() {
+  stamp(phCard, 'عم يشتغل...');
+  await new Promise(r => setTimeout(r, 20));
+  try {
+    let c;
+    if (P.quad) c = autoLevels(straighten(P.src, P.quad, 'photo'));
+    else {
+      if (!P.rot && /jpe?g/i.test(P.file.type) && P.file.size <= LIMIT) { showResult(phCard, P.file, 0, 'personal_photo.jpg'); stamp(phCard, 'جاهزة، كانت أصلاً أقل من 100 KB', 'ok'); return; }
+      c = toCanvas(P.img, 1400, 0);
+    }
+    if (P.rot) c = toCanvas(c, 1e5, P.rot);
+    showResult(phCard, await compress(c), P.file.size, 'personal_photo.jpg');
+  } catch (e) { showErr(phCard, 'صار خطأ بمعالجة الصورة. جرب صورة تانية.'); }
+}
+document.getElementById('edApply').addEventListener('click', () => {
+  if (!P.src) return;
+  // keep each handle's role (the top-left handle stays top-left), only untangle the order if the shape got crossed
+  let q = ED.pts();
+  if (!quadConvex(q)) {
+    const first = q[0], cx = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, cy = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4;
+    const s = q.slice().sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx)), k = s.indexOf(first);
+    q = [0, 1, 2, 3].map(j => s[(k + j) % 4]);
+  } else {
+    let area = 0; for (let i = 0; i < 4; i++) { const A = q[i], B = q[(i + 1) % 4]; area += A[0] * B[1] - B[0] * A[1]; }
+    if (area < 0) q = [q[0], q[3], q[2], q[1]];
+  }
+  if (!quadConvex(q)) { phNote.textContent = 'الزوايا متصالبة. رتّب كل نقطة على زاويتها وجرب مرة تانية.'; return; }
+  P.quad = q; ED.set(q); phNote.textContent = 'طبّقت الزوايا يلي حددتها.'; renderPhoto();
+});
+document.getElementById('edReset').addEventListener('click', () => { if (P.src) ED.set(P.auto || defaultQuad(P.src)); });
+document.getElementById('edToggle').addEventListener('click', () => { if (P.src) edShow(!ED.open_); });
+document.getElementById('rotL').addEventListener('click', () => { if (!P.src) return; P.rot = (P.rot + 270) % 360; renderPhoto(); });
+document.getElementById('rotR').addEventListener('click', () => { if (!P.src) return; P.rot = (P.rot + 90) % 360; renderPhoto(); });
+
 async function doSimple(card, file, kind) {
-  if (kind === 'photo') LAST_PHOTO = file;
   stamp(card, 'عم يشتغل...');
   try {
-    let c = await fileToCanvas(file, kind === 'photo' ? 1400 : 2400);
-    if (kind === 'photo') {
-      const note = document.getElementById('bgnote'); note.textContent = '';
-      const white = isWhiteBg(c);
-      if (!white && document.getElementById('whitebg').checked) {
-        const o = whiten(c);
-        if (o) { c = o; note.textContent = 'تم تبديل الخلفية بالأبيض. تأكد من الصورة قبل ما تحمّلها، وإذا ما عجبتك صوّر على حيط لونه سادة.'; }
-        else note.textContent = 'ما قدرت فصل الخلفية لأنها مو سادة. صوّر الصورة على حيط لونه واحد وجرب مرة تانية.';
-      } else if (white && /jpe?g/i.test(file.type) && file.size <= LIMIT) { showResult(card, file, 0, 'personal_photo.jpg'); stamp(card, 'جاهزة، كانت أصلاً أقل من 100 KB', 'ok'); return; }
-      else if (white) note.textContent = 'الخلفية أصلاً بيضاء، ما تغيّر فيها شي.';
-    }
-    if (kind !== 'photo') { c = trimWhite(c, Math.round(Math.max(c.width, c.height) * 0.025)); if (Math.max(c.width, c.height) > 1700) c = scaleCanvas(c, 1700 / Math.max(c.width, c.height)); }
+    let c = await fileToCanvas(file, 2400);
+    c = trimWhite(c, Math.round(Math.max(c.width, c.height) * 0.025)); if (Math.max(c.width, c.height) > 1700) c = scaleCanvas(c, 1700 / Math.max(c.width, c.height));
     const blob = await compress(c);
-    const names = {photo: 'personal_photo.jpg', receipt: 'sham_cash_receipt.jpg', status: 'status_statement.jpg'};
+    const names = {receipt: 'sham_cash_receipt.jpg', status: 'status_statement.jpg'};
     showResult(card, blob, file.size, names[kind]);
   } catch (e) { showErr(card, 'ما قدرت افتح هالملف. جرب صورة JPG أو PNG، أو سكرين شوت.'); }
 }
@@ -360,7 +717,8 @@ async function handle(input, file) {
   if (k === 'front' || k === 'back') {
     try { S[k] = {img: await loadImage(file), size: file.size}; S.rot[k] = 0; doID(); }
     catch (e) { showErr(card, 'ما قدرت افتح الصورة. إذا كانت HEIC خود لها سكرين شوت.'); }
-  } else doSimple(card, file, k);
+  } else if (k === 'photo') doPhoto(file);
+  else doSimple(card, file, k);
 }
 document.querySelectorAll('.drop input').forEach(inp => {
   const drop = inp.closest('.drop');
@@ -373,7 +731,6 @@ document.querySelectorAll('[data-rot]').forEach(btn => btn.addEventListener('cli
   const k = btn.dataset.rot; if (!S[k]) return; S.rot[k] = (S.rot[k] + 90) % 360; doID();
 }));
 document.getElementById('autocrop').addEventListener('change', doID);
-document.getElementById('whitebg').addEventListener('change', () => { if (LAST_PHOTO) doSimple(document.getElementById('c-photo'), LAST_PHOTO, 'photo'); });
 document.getElementById('margin').addEventListener('change', doID);
 const txn = document.getElementById('txn'), txnOut = document.getElementById('txnOut');
 txn.addEventListener('input', () => {
