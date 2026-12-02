@@ -52,17 +52,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .res{font-size:clamp(26px,5vw,34px);font-weight:800;direction:ltr;letter-spacing:1px}
 ul.rules{margin:8px 0 0;padding-inline-start:20px}ul.rules li{margin:6px 0}
 .note{font-size:14px;color:var(--mute);text-align:center}
-.ed{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
-.ed[hidden],.tools[hidden]{display:none}
-.stage{position:relative;margin:0 auto;user-select:none;-webkit-user-select:none}
-.stage canvas.pic{display:block;width:100%;height:100%;border-radius:8px}
-.stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.stage .mask{fill:rgba(0,0,0,.5)}
-.stage .edge{fill:none;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
-.hd{position:absolute;width:44px;height:44px;min-height:0;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:50%;background:transparent;touch-action:none;cursor:grab;z-index:2}
-.hd::after{content:"";position:absolute;inset:12px;border-radius:50%;background:#fff;border:3px solid var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.55)}
-.hd:active{cursor:grabbing}
-.loupe{position:absolute;width:120px;height:120px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 12px rgba(0,0,0,.5);pointer-events:none;display:none;z-index:3;background:#fff}
+.tools[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -75,20 +65,9 @@ ul.rules{margin:8px 0 0;padding-inline-start:20px}ul.rules li{margin:6px 0}
 
 <section class="card" id="c-photo">
   <div class="head"><h2>١. الصورة الشخصية</h2><span class="stamp">بانتظار الصورة</span></div>
-  <p class="how">الدليل بيطلب صورة شخصية بخلفية بيضاء. إذا صورتك مطبوعة (صورة جواز صغيرة)، حطها على طاولة وصوّرها بالموبايل من فوق، والأداة بتلاقي حدودها وبتقصها وبتعدّل ميلانها. وإذا الصورة أصلاً عندك على الموبايل، ارفعها متل ما هي. بالحالتين بتطلع أقل من 100 كيلوبايت.</p>
-  <div class="drops"><label class="drop"><input type="file" accept="image/*" data-k="photo"><b>اختر الصورة الشخصية</b><span>أو صورة للصورة المطبوعة</span></label></div>
-  <p class="note" id="phnote" style="text-align:start;margin:10px 0 0"></p>
-  <div class="tools" id="phtools" hidden>
-    <button class="small" id="rotL">↺ تدوير لليسار</button>
-    <button class="small" id="rotR">تدوير لليمين ↻</button>
-    <button class="small" id="edToggle">حدد الزوايا بإيدك</button>
-  </div>
+  <p class="how">الدليل بيطلب صورة شخصية بخلفية بيضاء. ارفع صورتك متل ما هي، والأداة بتضغطها لأقل من 100 كيلوبايت.</p>
+  <div class="drops"><label class="drop"><input type="file" accept="image/*" data-k="photo"><b>اختر الصورة الشخصية</b><span>أو اسحبها لهون</span></label></div>
   <div class="out"></div>
-  <div class="ed" id="ed" hidden>
-    <p class="how" style="margin:0 0 10px">اسحب النقاط الأربعة لزوايا الصورة المطبوعة بالزبط، وبعدين اضغط «تطبيق».</p>
-    <div class="stage" dir="ltr"><canvas class="pic"></canvas><svg aria-hidden="true" preserveAspectRatio="none"><path class="mask" fill-rule="evenodd"/><path class="edge"/></svg><canvas class="loupe" width="240" height="240"></canvas></div>
-    <div class="tools"><button class="main" id="edApply">تطبيق</button><button id="edReset">رجّع الزوايا متل ما كانت</button></div>
-  </div>
 </section>
 
 <section class="card" id="c-id">
@@ -252,7 +231,6 @@ function fitWidth(c, W) { const o = mk(W, c.height * W / c.width), x = o.getCont
 
 // ---------- find a printed photo or a card in a phone picture: edges, Hough lines, best rectangle-like quad ----------
 const SPEC = {
-  photo: {ar: 35 / 45, tol: 0.1, lo: 0.6, hi: 0.95, minA: 0.012, long: 770, trim: 0.015},
   id: {ar: 54 / 85.6, tol: 0.08, lo: 0.48, hi: 0.8, minA: 0.06, long: 1100, trim: 0.006}
 };
 function orderQuad(P) {
@@ -503,26 +481,6 @@ function straighten(src, quad, kind) {
   const L = K.long, S = Math.round(L * r);
   return wq >= hq ? warp(src, quad, L, S, K.trim) : warp(src, quad, S, L, K.trim);
 }
-// mild white balance: the brightest few percent (the white background) become neutral white
-function autoLevels(c) {
-  const x = c.getContext('2d', {willReadFrequently: true}), im = x.getImageData(0, 0, c.width, c.height), d = im.data, N = d.length / 4;
-  const hist = new Uint32Array(256), lum = new Uint8Array(N);
-  for (let i = 0; i < N; i++) { const l = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000 | 0; lum[i] = l; hist[l]++; }
-  let cut = 255, acc = 0; while (cut > 0 && acc + hist[cut] < N * 0.25) acc += hist[cut--];
-  let sr = 0, sg = 0, sb = 0, n = 0;
-  for (let i = 0; i < N; i++) if (lum[i] >= cut) { sr += d[i * 4]; sg += d[i * 4 + 1]; sb += d[i * 4 + 2]; n++; }
-  if (!n) return c;
-  let W = [sr / n, sg / n, sb / n]; const wl = (W[0] + W[1] + W[2]) / 3;
-  if (wl < 110) return c;
-  if ((Math.max(...W) - Math.min(...W)) / Math.max(...W) > 0.3) W = [wl, wl, wl];
-  let lo = 0, a2 = 0; while (lo < 255 && a2 + hist[lo] < N * 0.003) a2 += hist[lo++];
-  const bp = Math.min(lo, 30) * 0.6, T = 246;
-  const lut = W.map(wc => { const g = Math.min(1.6, Math.max(T, wc) / Math.max(1, wc - bp)), t = new Uint8ClampedArray(256);
-    for (let v = 0; v < 256; v++) t[v] = (v - bp) * g; return t; });
-  for (let i = 0; i < d.length; i += 4) { d[i] = lut[0][d[i]]; d[i + 1] = lut[1][d[i + 1]]; d[i + 2] = lut[2][d[i + 2]]; }
-  x.putImageData(im, 0, 0);
-  return c;
-}
 // straightened card on white, rounded corners like the real card, with the chosen margin around it
 function padCard(c, mPct) {
   const W = c.width, H = c.height, rad = Math.max(W, H) * 3.18 / 85.6, m = Math.round(Math.max(W, H) * mPct / 100);
@@ -561,126 +519,14 @@ async function fileToCanvas(file, maxSide) {
   return toCanvas(await loadImage(file), maxSide, 0);
 }
 
-// ---------- section 1: personal photo, printed photo cropper with draggable corners ----------
-const P = {file: null, img: null, src: null, quad: null, auto: null, rot: 0};
-const phCard = document.getElementById('c-photo'), phNote = document.getElementById('phnote');
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-function defaultQuad(c) {
-  const W = c.width, H = c.height; let h = H * 0.6, w = h * 35 / 45;
-  if (w > W * 0.7) { w = W * 0.7; h = w * 45 / 35; }
-  const x0 = (W - w) / 2, y0 = (H - h) / 2;
-  return [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]];
-}
-const ED = (() => {
-  const box = document.getElementById('ed'), stage = box.querySelector('.stage'), cv = stage.querySelector('canvas.pic'), lp = stage.querySelector('canvas.loupe');
-  const svg = stage.querySelector('svg'), mask = svg.querySelector('.mask'), edge = svg.querySelector('.edge');
-  const names = ['الزاوية الفوقانية اليسرى', 'الزاوية الفوقانية اليمنى', 'الزاوية التحتانية اليمنى', 'الزاوية التحتانية اليسرى'];
-  let pts = [], src = null, drag = null;
-  const draw = () => {
-    const W = src.width, H = src.height;
-    hds.forEach((b, i) => { b.style.left = pts[i][0] / W * 100 + '%'; b.style.top = pts[i][1] / H * 100 + '%'; });
-    const poly = pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L');
-    mask.setAttribute('d', 'M0 0H' + W + 'V' + H + 'H0Z M' + poly + 'Z'); edge.setAttribute('d', 'M' + poly + 'Z');
-  };
-  const layout = () => {
-    if (box.hidden || !src) return;
-    const r = src.width / src.height, cw = box.clientWidth, mh = Math.max(260, Math.min(innerHeight * 0.7, 640)), W = Math.min(cw, mh * r);
-    stage.style.width = W + 'px'; stage.style.height = W / r + 'px';
-  };
-  const loupe = i => {
-    const W = stage.clientWidth, H = stage.clientHeight, px = pts[i][0] / src.width * W, py = pts[i][1] / src.height * H;
-    lp.style.display = 'block'; lp.style.left = clamp(px - 60, -10, W - 110) + 'px'; lp.style.top = (py > 160 ? py - 160 : py + 40) + 'px';
-    const z = lp.getContext('2d'), span = 40 * src.width / W;
-    z.fillStyle = '#fff'; z.fillRect(0, 0, 240, 240);
-    z.drawImage(src, pts[i][0] - span / 2, pts[i][1] - span / 2, span, span, 0, 0, 240, 240);
-    z.strokeStyle = '#c8102e'; z.lineWidth = 3; z.beginPath(); z.moveTo(120, 92); z.lineTo(120, 148); z.moveTo(92, 120); z.lineTo(148, 120); z.stroke();
-  };
-  const hds = names.map((n, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'hd'; b.setAttribute('aria-label', n);
-    b.addEventListener('pointerdown', e => {
-      e.preventDefault(); b.setPointerCapture(e.pointerId); const r = cv.getBoundingClientRect();
-      drag = {i, ox: e.clientX - (r.left + pts[i][0] / src.width * r.width), oy: e.clientY - (r.top + pts[i][1] / src.height * r.height)}; loupe(i);
-    });
-    b.addEventListener('pointermove', e => {
-      if (!drag || drag.i !== i) return; const r = cv.getBoundingClientRect();
-      pts[i] = [clamp((e.clientX - drag.ox - r.left) / r.width, 0, 1) * src.width, clamp((e.clientY - drag.oy - r.top) / r.height, 0, 1) * src.height];
-      draw(); loupe(i);
-    });
-    const end = () => { drag = null; lp.style.display = 'none'; };
-    b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end); b.addEventListener('lostpointercapture', end);
-    b.addEventListener('keydown', e => {
-      const m = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key]; if (!m) return;
-      e.preventDefault(); const st = (e.shiftKey ? 10 : 1) * src.width / cv.getBoundingClientRect().width;
-      pts[i] = [clamp(pts[i][0] + m[0] * st, 0, src.width), clamp(pts[i][1] + m[1] * st, 0, src.height)]; draw();
-    });
-    stage.append(b); return b;
-  });
-  addEventListener('resize', layout);
-  return {
-    open(source, points) {
-      src = source; pts = points.map(p => p.slice());
-      const f = Math.min(1, 1400 / Math.max(src.width, src.height)); cv.width = Math.round(src.width * f); cv.height = Math.round(src.height * f);
-      cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
-      svg.setAttribute('viewBox', '0 0 ' + src.width + ' ' + src.height);
-      box.hidden = false; layout(); draw();
-    },
-    set(points) { pts = points.map(p => p.slice()); draw(); },
-    close() { box.hidden = true; },
-    get open_() { return !box.hidden; },
-    pts: () => pts.map(p => p.slice())
-  };
-})();
-function edShow(on) {
-  if (on) ED.open(P.src, P.quad || defaultQuad(P.src)); else ED.close();
-  document.getElementById('edToggle').textContent = on ? 'خبّي الزوايا' : 'حدد الزوايا بإيدك';
-}
-async function doPhoto(file) {
-  stamp(phCard, 'عم يشتغل...'); phNote.textContent = '';
+// section 1: a regular photo, just compressed (left as is when it is already a small JPEG)
+async function doPhoto(card, file) {
+  stamp(card, 'عم يشتغل...');
   try {
-    P.file = file; P.img = await loadImage(file); P.src = toCanvas(P.img, 2600, 0); P.rot = 0;
-    await new Promise(r => setTimeout(r, 20));
-    P.auto = detectQuad(P.src, 'photo'); P.quad = P.auto;
-    document.getElementById('phtools').hidden = false;
-    if (P.auto) phNote.textContent = 'لقيت الصورة المطبوعة، قصيتها وعدّلت ميلانها. إذا القص مو مزبوط، حرّك الزوايا تحت واضغط «تطبيق».';
-    else phNote.textContent = 'ما لقيت صورة مطبوعة، فاعتبرتها صورة عادية وضغطتها بس. إذا هي صورة لصورة مطبوعة، اضغط «حدد الزوايا بإيدك».';
-    edShow(!!P.auto);
-    await renderPhoto();
-  } catch (e) { P.src = null; document.getElementById('phtools').hidden = true; ED.close(); showErr(phCard, 'ما قدرت افتح الصورة. جرب JPG أو PNG، وإذا كانت HEIC خود لها سكرين شوت.'); }
+    if (/jpe?g/i.test(file.type) && file.size <= LIMIT) { showResult(card, file, 0, 'personal_photo.jpg'); stamp(card, 'جاهزة، كانت أصلاً أقل من 100 KB', 'ok'); return; }
+    showResult(card, await compress(toCanvas(await loadImage(file), 1400, 0)), file.size, 'personal_photo.jpg');
+  } catch (e) { showErr(card, 'ما قدرت افتح الصورة. جرب JPG أو PNG، وإذا كانت HEIC خود لها سكرين شوت.'); }
 }
-async function renderPhoto() {
-  stamp(phCard, 'عم يشتغل...');
-  await new Promise(r => setTimeout(r, 20));
-  try {
-    let c;
-    if (P.quad) c = autoLevels(straighten(P.src, P.quad, 'photo'));
-    else {
-      if (!P.rot && /jpe?g/i.test(P.file.type) && P.file.size <= LIMIT) { showResult(phCard, P.file, 0, 'personal_photo.jpg'); stamp(phCard, 'جاهزة، كانت أصلاً أقل من 100 KB', 'ok'); return; }
-      c = toCanvas(P.img, 1400, 0);
-    }
-    if (P.rot) c = toCanvas(c, 1e5, P.rot);
-    showResult(phCard, await compress(c), P.file.size, 'personal_photo.jpg');
-  } catch (e) { showErr(phCard, 'صار خطأ بمعالجة الصورة. جرب صورة تانية.'); }
-}
-document.getElementById('edApply').addEventListener('click', () => {
-  if (!P.src) return;
-  // keep each handle's role (the top-left handle stays top-left), only untangle the order if the shape got crossed
-  let q = ED.pts();
-  if (!quadConvex(q)) {
-    const first = q[0], cx = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, cy = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4;
-    const s = q.slice().sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx)), k = s.indexOf(first);
-    q = [0, 1, 2, 3].map(j => s[(k + j) % 4]);
-  } else {
-    let area = 0; for (let i = 0; i < 4; i++) { const A = q[i], B = q[(i + 1) % 4]; area += A[0] * B[1] - B[0] * A[1]; }
-    if (area < 0) q = [q[0], q[3], q[2], q[1]];
-  }
-  if (!quadConvex(q)) { phNote.textContent = 'الزوايا متصالبة. رتّب كل نقطة على زاويتها وجرب مرة تانية.'; return; }
-  P.quad = q; ED.set(q); phNote.textContent = 'طبّقت الزوايا يلي حددتها.'; renderPhoto();
-});
-document.getElementById('edReset').addEventListener('click', () => { if (P.src) ED.set(P.auto || defaultQuad(P.src)); });
-document.getElementById('edToggle').addEventListener('click', () => { if (P.src) edShow(!ED.open_); });
-document.getElementById('rotL').addEventListener('click', () => { if (!P.src) return; P.rot = (P.rot + 270) % 360; renderPhoto(); });
-document.getElementById('rotR').addEventListener('click', () => { if (!P.src) return; P.rot = (P.rot + 90) % 360; renderPhoto(); });
-
 async function doSimple(card, file, kind) {
   stamp(card, 'عم يشتغل...');
   try {
@@ -717,7 +563,7 @@ async function handle(input, file) {
   if (k === 'front' || k === 'back') {
     try { S[k] = {img: await loadImage(file), size: file.size}; S.rot[k] = 0; doID(); }
     catch (e) { showErr(card, 'ما قدرت افتح الصورة. إذا كانت HEIC خود لها سكرين شوت.'); }
-  } else if (k === 'photo') doPhoto(file);
+  } else if (k === 'photo') doPhoto(card, file);
   else doSimple(card, file, k);
 }
 document.querySelectorAll('.drop input').forEach(inp => {
